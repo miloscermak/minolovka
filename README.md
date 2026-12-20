@@ -6,7 +6,7 @@ Hrát se dá na <https://miny.inspiruj.se>. Je to 20. den [AIdventu 2026](https:
 
 ## Jak hru spustit
 
-Stačí otevřít soubor `index.html` v libovolném moderním prohlížeči (Chrome, Safari, Firefox, Edge). Je potřeba připojení k internetu: Tailwind CSS se načítá z CDN a písma z Google Fonts.
+Stačí otevřít soubor `index.html` v libovolném moderním prohlížeči (Chrome, Safari, Firefox, Edge). Funguje i bez internetu, styly jsou přímo v souboru. Jen písma se načítají z Google Fonts, offline je nahradí systémová.
 
 - **Levý klik:** odkrýt políčko (klik na již odkryté číslo s odpovídajícím počtem vlaječek okolo odkryje zbylé sousedy)
 - **Pravý klik (nebo Ctrl + klik na Macu, nástroj 🚩, dlouhý dotyk):** vlaječka
@@ -47,3 +47,5 @@ Varianty hry vymyslel Miloš Čermák. Hru napsalo Gemini (model Neon) na jeden 
 ## Nasazení
 
 Repozitář je napojený na Netlify: každý push do větve `main` web znovu nasadí. Nic se nesestavuje, publikuje se kořenová složka.
+
+Vzhled používá třídy Tailwind CSS, ze kterých je v `index.html` vložený jen hotový výsledek. Když při úpravě přibude nová třída, spusť `node styly.mjs` (potřebuje Node.js a internet) a styly se vygenerují znovu.
