@@ -1,0 +1,1688 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Minolovka — Klasika, Torus, Schrödinger & Kvadranty</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet" />
+  <style>
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background: #0f172a;
+      color: #f8fafc;
+      user-select: none;
+    }
+    .font-mono-num { font-family: 'JetBrains Mono', monospace; }
+    canvas { display: block; touch-action: none; }
+    .mode-card {
+      transition: transform 0.14s ease, border-color 0.14s ease, background-color 0.14s ease, box-shadow 0.14s ease;
+    }
+    .mode-card:hover { transform: translateY(-1px); }
+    .mode-card.selected {
+      border-color: #38bdf8;
+      background: rgba(56, 189, 248, 0.12);
+      box-shadow: 0 0 0 1px rgba(56, 189, 248, 0.45);
+    }
+    .quantum-active {
+      animation: quantumPulse 1.4s infinite;
+    }
+    @keyframes quantumPulse {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(168, 85, 247, 0.65); }
+      50% { box-shadow: 0 0 0 8px rgba(168, 85, 247, 0); }
+    }
+    /* Custom range slider */
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 6px;
+      border-radius: 999px;
+      background: #334155;
+      outline: none;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: #38bdf8;
+      cursor: pointer;
+      border: 2px solid #0f172a;
+    }
+    input[type="range"]::-moz-range-thumb {
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: #38bdf8;
+      cursor: pointer;
+      border: 2px solid #0f172a;
+    }
+  </style>
+</head>
+<body class="flex flex-col h-screen w-screen bg-slate-950 text-slate-100">
+
+  <!-- TOP HUD -->
+  <header class="shrink-0 bg-slate-900/95 border-b border-slate-800 px-3 py-2 flex flex-wrap items-center justify-between gap-2 z-20">
+    <div class="flex items-center gap-2.5 min-w-0">
+      <div class="flex items-center gap-2">
+        <span class="w-8 h-8 rounded-lg bg-sky-500/15 border border-sky-500/30 flex items-center justify-center text-lg">💣</span>
+        <div class="leading-tight">
+          <div class="font-extrabold text-sm sm:text-base tracking-tight text-white flex items-center gap-2">
+            <span>Minolovka</span>
+            <span id="hudModeBadge" class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-sky-500/20 text-sky-300 border border-sky-500/30">Klasika</span>
+          </div>
+          <div id="hudSizeLabel" class="text-[11px] text-slate-400 font-mono-num">20 × 20</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Center stats -->
+    <div class="flex items-center gap-2 sm:gap-3">
+      <div class="flex items-center gap-1.5 bg-slate-950 border border-slate-800 rounded-lg px-2.5 py-1" title="Zbývající miny">
+        <span class="text-rose-400 text-sm">🚩</span>
+        <span id="hudMines" class="font-mono-num font-bold text-sm sm:text-base text-rose-300 min-w-[3ch] text-right">064</span>
+      </div>
+      <div class="flex items-center gap-1.5 bg-slate-950 border border-slate-800 rounded-lg px-2.5 py-1" title="Čas">
+        <span class="text-sky-400 text-sm">⏱️</span>
+        <span id="hudTimer" class="font-mono-num font-bold text-sm sm:text-base text-sky-200 min-w-[4ch] text-right">00:00</span>
+      </div>
+
+      <!-- Schrödinger Quantum Joker Button (shown only in Schrödinger mode) -->
+      <button id="btnQuantum" type="button" class="hidden items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold bg-purple-600/25 hover:bg-purple-600/40 text-purple-200 border border-purple-500/50 transition cursor-pointer" title="Kvantový žolík (Mezerník): Použij jen když neexistuje 100% jistý tah!">
+        <span>⚛️</span>
+        <span class="hidden sm:inline">Kvantový žolík</span>
+        <span id="quantumCount" class="font-mono-num text-[11px] bg-purple-950/80 px-1.5 py-0.5 rounded text-purple-300">0</span>
+      </button>
+
+      <!-- Quadrants Compact Readout (shown only in Quadrants mode) -->
+      <div id="quadrantHud" class="hidden items-center gap-1 bg-slate-950 border border-slate-800 rounded-lg px-2 py-1 text-[11px] font-mono-num" title="Zbývající neoznačené miny v každém kvadrantu">
+        <span class="text-amber-300 font-semibold">SZ:<span id="q0">0</span></span>
+        <span class="text-slate-600">|</span>
+        <span class="text-amber-300 font-semibold">SV:<span id="q1">0</span></span>
+        <span class="text-slate-600">|</span>
+        <span class="text-amber-300 font-semibold">JZ:<span id="q2">0</span></span>
+        <span class="text-slate-600">|</span>
+        <span class="text-amber-300 font-semibold">JV:<span id="q3">0</span></span>
+      </div>
+    </div>
+
+    <!-- Right controls -->
+    <div class="flex items-center gap-1.5">
+      <div class="flex items-center bg-slate-950 border border-slate-800 rounded-lg p-0.5">
+        <button id="btnToolReveal" type="button" class="px-2 py-1 rounded text-xs font-semibold bg-sky-600 text-white cursor-pointer" title="Režim odkrývání (levé tlačítko)">⛏️</button>
+        <button id="btnToolFlag" type="button" class="px-2 py-1 rounded text-xs font-semibold text-slate-400 hover:text-white cursor-pointer" title="Režim vlaječek (pravé tlačítko)">🚩</button>
+        <button id="btnToolPan" type="button" class="px-2 py-1 rounded text-xs font-semibold text-slate-400 hover:text-white cursor-pointer" title="Posun kamery (tažení)">✋</button>
+      </div>
+      <button id="btnZoomOut" type="button" class="w-7 h-7 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold text-sm flex items-center justify-center cursor-pointer" title="Oddálit">−</button>
+      <button id="btnZoomFit" type="button" class="px-2 h-7 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold text-xs flex items-center justify-center cursor-pointer" title="Přizpůsobit zobrazení">1:1</button>
+      <button id="btnZoomIn" type="button" class="w-7 h-7 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold text-sm flex items-center justify-center cursor-pointer" title="Přiblížit">+</button>
+      <button id="btnMute" type="button" class="w-7 h-7 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-sm flex items-center justify-center cursor-pointer" title="Zvuky zap/vyp">🔊</button>
+      <button id="btnRestart" type="button" class="px-2.5 h-7 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold text-xs flex items-center justify-center cursor-pointer" title="Restartovat se stejným nastavením">↻</button>
+      <button id="btnMenu" type="button" class="px-2.5 h-7 rounded-lg bg-sky-600 hover:bg-sky-500 text-white font-semibold text-xs flex items-center justify-center cursor-pointer">Nová hra</button>
+    </div>
+  </header>
+
+  <!-- MAIN CANVAS AREA -->
+  <main id="canvasContainer" class="relative flex-1 w-full overflow-hidden bg-slate-950">
+    <canvas id="gameCanvas"></canvas>
+
+    <!-- Minimap (shown automatically when board is larger than viewport) -->
+    <div id="minimapWrap" class="hidden absolute bottom-3 right-3 bg-slate-900/90 border border-slate-700 rounded-lg p-1.5 shadow-2xl z-10">
+      <canvas id="minimapCanvas" width="144" height="144" class="rounded cursor-crosshair"></canvas>
+      <div class="text-[10px] text-slate-400 text-center mt-1 font-mono-num">Minimapa</div>
+    </div>
+
+    <!-- Toast notification -->
+    <div id="toast" class="pointer-events-none opacity-0 transition-opacity duration-200 absolute top-3 left-1/2 -translate-x-1/2 bg-slate-900/95 border border-slate-700 text-slate-100 text-xs sm:text-sm font-medium px-4 py-2 rounded-full shadow-xl z-30 whitespace-nowrap max-w-[92vw] truncate"></div>
+
+    <!-- End Game Banner (non-blocking so player can inspect the board!) -->
+    <div id="endBanner" class="hidden absolute bottom-4 left-1/2 -translate-x-1/2 bg-slate-900/95 border border-slate-700 rounded-2xl px-5 py-3.5 shadow-2xl z-20 flex flex-col sm:flex-row items-center gap-3 max-w-[94vw]">
+      <div class="flex items-center gap-3">
+        <span id="endIcon" class="text-2xl">💥</span>
+        <div>
+          <div id="endTitle" class="font-extrabold text-sm sm:text-base text-white">Konec hry</div>
+          <div id="endSub" class="text-xs text-slate-300"></div>
+        </div>
+      </div>
+      <div class="flex items-center gap-2">
+        <button id="btnEndRestart" type="button" class="px-3.5 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-500 text-white font-semibold text-xs cursor-pointer">Hrát znovu</button>
+        <button id="btnEndMenu" type="button" class="px-3.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold text-xs cursor-pointer">Změnit mód</button>
+      </div>
+    </div>
+  </main>
+
+  <!-- SETUP MODAL -->
+  <div id="setupModal" class="fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-40 flex items-center justify-center p-3 overflow-y-auto">
+    <div class="bg-slate-900 border border-slate-700/80 rounded-2xl shadow-2xl w-full max-w-2xl p-5 sm:p-6 my-auto">
+      <div class="flex items-start justify-between gap-3 mb-4">
+        <div>
+          <h1 class="text-xl sm:text-2xl font-extrabold text-white tracking-tight flex items-center gap-2">
+            <span>💣</span> Minolovka
+          </h1>
+          <p class="text-xs sm:text-sm text-slate-400 mt-0.5">Zvol si velikost pole a herní variantu. Pole se automaticky přizpůsobí oknu bez nechtěného poskakování.</p>
+        </div>
+        <button id="btnCloseModal" type="button" class="hidden w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 flex items-center justify-center text-lg cursor-pointer" title="Zpět do hry">✕</button>
+      </div>
+
+      <!-- Size Selection -->
+      <div class="bg-slate-950/70 border border-slate-800 rounded-xl p-4 mb-4">
+        <div class="flex items-center justify-between mb-2">
+          <label for="sizeSlider" class="text-xs font-bold uppercase tracking-wider text-slate-400">Velikost pole</label>
+          <span id="sizeDisplay" class="font-mono-num text-base font-extrabold text-sky-400">20 × 20 <span class="text-xs font-normal text-slate-400">(400 políček)</span></span>
+        </div>
+        <input id="sizeSlider" type="range" min="20" max="200" step="2" value="20" class="w-full mb-3" />
+        <div class="flex flex-wrap items-center gap-1.5">
+          <button type="button" data-size="20" class="preset-size px-2.5 py-1 rounded-lg text-xs font-mono-num font-semibold bg-sky-600 text-white cursor-pointer">20×20</button>
+          <button type="button" data-size="30" class="preset-size px-2.5 py-1 rounded-lg text-xs font-mono-num font-semibold bg-slate-800 hover:bg-slate-700 text-slate-300 cursor-pointer">30×30</button>
+          <button type="button" data-size="50" class="preset-size px-2.5 py-1 rounded-lg text-xs font-mono-num font-semibold bg-slate-800 hover:bg-slate-700 text-slate-300 cursor-pointer">50×50</button>
+          <button type="button" data-size="100" class="preset-size px-2.5 py-1 rounded-lg text-xs font-mono-num font-semibold bg-slate-800 hover:bg-slate-700 text-slate-300 cursor-pointer">100×100</button>
+          <button type="button" data-size="200" class="preset-size px-2.5 py-1 rounded-lg text-xs font-mono-num font-semibold bg-slate-800 hover:bg-slate-700 text-slate-300 cursor-pointer">200×200</button>
+        </div>
+
+        <!-- Density -->
+        <div class="flex flex-wrap items-center justify-between gap-2 mt-3.5 pt-3 border-t border-slate-800/80">
+          <span class="text-xs font-bold uppercase tracking-wider text-slate-400">Hustota min</span>
+          <div class="flex items-center gap-1.5">
+            <button type="button" data-density="0.12" class="preset-density px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-300 cursor-pointer">Lehká (12 %)</button>
+            <button type="button" data-density="0.16" class="preset-density px-2.5 py-1 rounded-lg text-xs font-semibold bg-sky-600 text-white cursor-pointer">Klasická (16 %)</button>
+            <button type="button" data-density="0.20" class="preset-density px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-300 cursor-pointer">Těžká (20 %)</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Mode Selection -->
+      <div class="mb-5">
+        <div class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-2">Varianta hry</div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <button type="button" data-mode="classic" class="mode-card selected text-left p-3.5 rounded-xl border border-slate-700/80 bg-slate-950/60 cursor-pointer">
+            <div class="flex items-center justify-between mb-1">
+              <span class="font-bold text-sm text-white">A) Klasika</span>
+              <span class="text-base">🪟</span>
+            </div>
+            <p class="text-xs text-slate-400 leading-relaxed">Tradiční pravidla z Windows. Bezpečný první klik i jeho okolí, rychlé odkrývání klikem na splněné číslo.</p>
+          </button>
+
+          <button type="button" data-mode="torus" class="mode-card text-left p-3.5 rounded-xl border border-slate-700/80 bg-slate-950/60 cursor-pointer">
+            <div class="flex items-center justify-between mb-1">
+              <span class="font-bold text-sm text-white">B) Torus</span>
+              <span class="text-base">🍩</span>
+            </div>
+            <p class="text-xs text-slate-400 leading-relaxed">Jedeme dokola! Levý okraj navazuje na pravý, horní na dolní. Žádné rohy — každé pole má 8 sousedů.</p>
+          </button>
+
+          <button type="button" data-mode="schrodinger" class="mode-card text-left p-3.5 rounded-xl border border-slate-700/80 bg-slate-950/60 cursor-pointer">
+            <div class="flex items-center justify-between mb-1">
+              <span class="font-bold text-sm text-white">C) Schrödingerova mina</span>
+              <span class="text-base">⚛️</span>
+            </div>
+            <p class="text-xs text-slate-400 leading-relaxed">Zasek ses na 50/50? Zapni <strong class="text-purple-300">Kvantového žolíka</strong> (Mezerník) a klikni. Pokud se to fakt nedalo dopočítat, bezpečně to vyřeší. Pokud jistý tah existoval, hra končí!</p>
+          </button>
+
+          <button type="button" data-mode="quadrants" class="mode-card text-left p-3.5 rounded-xl border border-slate-700/80 bg-slate-950/60 cursor-pointer">
+            <div class="flex items-center justify-between mb-1">
+              <span class="font-bold text-sm text-white">D) Čtyři kvadranty</span>
+              <span class="text-base">⊞</span>
+            </div>
+            <p class="text-xs text-slate-400 leading-relaxed">Deska je rozdělená křížem na 4 stejné čtvrtiny. Každý kvadrant má garantovaně <strong class="text-amber-300">přesně stejný počet min</strong>.</p>
+          </button>
+        </div>
+      </div>
+
+      <div class="flex items-center justify-between gap-3">
+        <div class="text-[11px] text-slate-400 hidden sm:block">
+          Levý klik: odkrýt · Pravý klik: vlaječka · Velké mapy: nástroj ✋, tlačítka +/− nebo minimapa
+        </div>
+        <button id="btnStartGame" type="button" class="w-full sm:w-auto px-6 py-2.5 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-extrabold text-sm shadow-lg shadow-sky-500/20 transition cursor-pointer">
+          Spustit hru →
+        </button>
+      </div>
+    </div>
+  </div>
+
+<script>
+(() => {
+  // ===== SOUND ENGINE (Web Audio API) =====
+  let audioCtx = null;
+  let muted = false;
+
+  function ensureAudio() {
+    if (muted) return null;
+    if (!audioCtx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (AC) audioCtx = new AC();
+    }
+    if (audioCtx && audioCtx.state === 'suspended') {
+      audioCtx.resume().catch(() => {});
+    }
+    return audioCtx;
+  }
+
+  function playTone(freq, duration, type = 'sine', gainVal = 0.08, endFreq = null) {
+    const ctx = ensureAudio();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, now);
+    if (endFreq !== null) {
+      osc.frequency.exponentialRampToValueAtTime(Math.max(20, endFreq), now + duration);
+    }
+    gain.gain.setValueAtTime(gainVal, now);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now + duration);
+  }
+
+  const sfx = {
+    reveal: () => playTone(520, 0.055, 'triangle', 0.06, 660),
+    flood: () => {
+      playTone(440, 0.09, 'sine', 0.06, 580);
+      setTimeout(() => playTone(660, 0.09, 'sine', 0.05, 820), 40);
+    },
+    flag: (on) => playTone(on ? 380 : 280, 0.05, 'square', 0.04, on ? 460 : 220),
+    quantumOk: () => {
+      playTone(523.25, 0.14, 'sine', 0.07, 783.99);
+      setTimeout(() => playTone(783.99, 0.22, 'triangle', 0.07, 1046.5), 80);
+    },
+    boom: () => {
+      playTone(130, 0.38, 'sawtooth', 0.12, 32);
+      playTone(85, 0.45, 'square', 0.08, 24);
+    },
+    win: () => {
+      [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => {
+        setTimeout(() => playTone(f, 0.22, 'triangle', 0.08), i * 95);
+      });
+    }
+  };
+
+  // ===== CONSTANTS & CONFIG =====
+  const MODE_META = {
+    classic: { name: 'Klasika', badgeClass: 'bg-sky-500/20 text-sky-300 border-sky-500/30' },
+    torus: { name: 'Torus', badgeClass: 'bg-emerald-500/20 text-emerald-300 border-emerald-500/30' },
+    schrodinger: { name: 'Schrödinger', badgeClass: 'bg-purple-500/20 text-purple-300 border-purple-500/30' },
+    quadrants: { name: '4 kvadranty', badgeClass: 'bg-amber-500/20 text-amber-300 border-amber-500/30' }
+  };
+
+  const NUM_COLORS = [
+    '',
+    '#38bdf8', // 1 - sky
+    '#4ade80', // 2 - green
+    '#fb7185', // 3 - rose
+    '#a78bfa', // 4 - violet
+    '#fbbf24', // 5 - amber
+    '#2dd4bf', // 6 - teal
+    '#f472b6', // 7 - pink
+    '#e2e8f0'  // 8 - slate
+  ];
+
+  // ===== GAME STATE =====
+  let config = { size: 20, density: 0.16, mode: 'classic' };
+  let N = 20; // width = height = N (always even)
+  let totalCells = 400;
+  let totalMines = 64;
+  let minesPerQuadrant = 16;
+
+  // Typed arrays for fast 200x200 handling
+  let mines = null;          // Uint8Array (0 or 1)
+  let revealed = null;       // Uint8Array (0 or 1)
+  let flagged = null;        // Uint8Array (0 or 1)
+  let adj = null;            // Uint8Array (0..8)
+  let quantumFixed = null;   // Uint8Array (1 = verified mine neutralized by Schrödinger)
+
+  let gameStatus = 'idle';   // 'idle' | 'ready' | 'playing' | 'won' | 'lost'
+  let revealedCount = 0;
+  let flagCount = 0;
+  let quadrantFlagCounts = [0, 0, 0, 0];
+  let explodedIdx = -1;
+  let missedLogicalIdx = -1; // Highlighted when Schrödinger call fails
+  let quantumMode = false;
+  let quantumSuccessCount = 0;
+
+  let startTime = 0;
+  let elapsedSec = 0;
+  let timerInterval = null;
+
+  // Camera & Interaction
+  let cellSize = 28;
+  let camX = 0;
+  let camY = 0;
+  let manualZoom = false;
+  let hoverIdx = -1;
+  let activeTool = 'reveal'; // 'reveal' | 'flag' | 'pan'
+
+  // Pointer drag state
+  let isPointerDown = false;
+  let pointerButton = 0;
+  let pointerStartX = 0;
+  let pointerStartY = 0;
+  let camStartX = 0;
+  let camStartY = 0;
+  let didDrag = false;
+  let longPressTimer = null;
+  let longPressFired = false;
+
+  // Animation loop for pulse effects (missed cell / quantum mode)
+  let animFrameId = null;
+
+  // ===== DOM REFERENCES =====
+  const canvas = document.getElementById('gameCanvas');
+  const ctx = canvas.getContext('2d');
+  const container = document.getElementById('canvasContainer');
+  const minimapWrap = document.getElementById('minimapWrap');
+  const minimapCanvas = document.getElementById('minimapCanvas');
+  const mctx = minimapCanvas.getContext('2d');
+
+  const hudModeBadge = document.getElementById('hudModeBadge');
+  const hudSizeLabel = document.getElementById('hudSizeLabel');
+  const hudMines = document.getElementById('hudMines');
+  const hudTimer = document.getElementById('hudTimer');
+  const btnQuantum = document.getElementById('btnQuantum');
+  const quantumCountEl = document.getElementById('quantumCount');
+  const quadrantHud = document.getElementById('quadrantHud');
+  const qEls = [
+    document.getElementById('q0'),
+    document.getElementById('q1'),
+    document.getElementById('q2'),
+    document.getElementById('q3')
+  ];
+
+  const btnToolReveal = document.getElementById('btnToolReveal');
+  const btnToolFlag = document.getElementById('btnToolFlag');
+  const btnToolPan = document.getElementById('btnToolPan');
+  const btnZoomOut = document.getElementById('btnZoomOut');
+  const btnZoomFit = document.getElementById('btnZoomFit');
+  const btnZoomIn = document.getElementById('btnZoomIn');
+  const btnMute = document.getElementById('btnMute');
+  const btnRestart = document.getElementById('btnRestart');
+  const btnMenu = document.getElementById('btnMenu');
+
+  const toastEl = document.getElementById('toast');
+  const endBanner = document.getElementById('endBanner');
+  const endIcon = document.getElementById('endIcon');
+  const endTitle = document.getElementById('endTitle');
+  const endSub = document.getElementById('endSub');
+  const btnEndRestart = document.getElementById('btnEndRestart');
+  const btnEndMenu = document.getElementById('btnEndMenu');
+
+  const setupModal = document.getElementById('setupModal');
+  const btnCloseModal = document.getElementById('btnCloseModal');
+  const sizeSlider = document.getElementById('sizeSlider');
+  const sizeDisplay = document.getElementById('sizeDisplay');
+  const btnStartGame = document.getElementById('btnStartGame');
+
+  let toastTimeout = null;
+  function showToast(msg, duration = 2600) {
+    toastEl.textContent = msg;
+    toastEl.classList.remove('opacity-0');
+    toastEl.classList.add('opacity-100');
+    clearTimeout(toastTimeout);
+    toastTimeout = setTimeout(() => {
+      toastEl.classList.remove('opacity-100');
+      toastEl.classList.add('opacity-0');
+    }, duration);
+  }
+
+  // ===== GRID HELPERS =====
+  function getNeighbors(idx, outArr) {
+    const r = (idx / N) | 0;
+    const c = idx - r * N;
+    outArr.length = 0;
+    const isTorus = config.mode === 'torus';
+    for (let dr = -1; dr <= 1; dr++) {
+      let nr = r + dr;
+      if (isTorus) {
+        if (nr < 0) nr = N - 1;
+        else if (nr >= N) nr = 0;
+      } else if (nr < 0 || nr >= N) {
+        continue;
+      }
+      const rowOff = nr * N;
+      for (let dc = -1; dc <= 1; dc++) {
+        if (dr === 0 && dc === 0) continue;
+        let nc = c + dc;
+        if (isTorus) {
+          if (nc < 0) nc = N - 1;
+          else if (nc >= N) nc = 0;
+        } else if (nc < 0 || nc >= N) {
+          continue;
+        }
+        outArr.push(rowOff + nc);
+      }
+    }
+    return outArr;
+  }
+
+  function getQuadrant(idx) {
+    const r = (idx / N) | 0;
+    const c = idx - r * N;
+    const half = N >> 1;
+    return (r >= half ? 2 : 0) + (c >= half ? 1 : 0);
+  }
+
+  function computeAdjacency() {
+    adj.fill(0);
+    const nb = [];
+    for (let i = 0; i < totalCells; i++) {
+      if (mines[i]) {
+        getNeighbors(i, nb);
+        for (let k = 0; k < nb.length; k++) {
+          adj[nb[k]]++;
+        }
+      }
+    }
+  }
+
+  // ===== GAME INITIALIZATION =====
+  function initGame() {
+    N = config.size;
+    if (N % 2 !== 0) N += 1;
+    totalCells = N * N;
+
+    let rawMines = Math.round(totalCells * config.density);
+    if (config.mode === 'quadrants') {
+      // Strictly divisible by 4, leave room for safe 3x3 start in any quadrant
+      const maxPerQ = ((N / 2) * (N / 2)) - 9;
+      minesPerQuadrant = Math.max(1, Math.min(maxPerQ, Math.round(rawMines / 4)));
+      totalMines = minesPerQuadrant * 4;
+    } else {
+      totalMines = Math.max(1, Math.min(totalCells - 9, rawMines));
+      minesPerQuadrant = Math.floor(totalMines / 4);
+    }
+
+    mines = new Uint8Array(totalCells);
+    revealed = new Uint8Array(totalCells);
+    flagged = new Uint8Array(totalCells);
+    adj = new Uint8Array(totalCells);
+    quantumFixed = new Uint8Array(totalCells);
+
+    gameStatus = 'ready';
+    revealedCount = 0;
+    flagCount = 0;
+    quadrantFlagCounts = [0, 0, 0, 0];
+    explodedIdx = -1;
+    missedLogicalIdx = -1;
+    quantumMode = false;
+    quantumSuccessCount = 0;
+    elapsedSec = 0;
+    clearInterval(timerInterval);
+    timerInterval = null;
+
+    endBanner.classList.add('hidden');
+    btnCloseModal.classList.remove('hidden');
+
+    manualZoom = false;
+    updateHud();
+    fitCamera();
+    render();
+  }
+
+  function placeMines(safeCenterIdx) {
+    const forbidden = new Uint8Array(totalCells);
+    forbidden[safeCenterIdx] = 1;
+    const nb = [];
+    getNeighbors(safeCenterIdx, nb);
+    for (let i = 0; i < nb.length; i++) forbidden[nb[i]] = 1;
+
+    mines.fill(0);
+
+    if (config.mode === 'quadrants') {
+      const half = N >> 1;
+      for (let q = 0; q < 4; q++) {
+        const rStart = q >= 2 ? half : 0;
+        const cStart = (q & 1) ? half : 0;
+        const pool = [];
+        for (let r = rStart; r < rStart + half; r++) {
+          const off = r * N;
+          for (let c = cStart; c < cStart + half; c++) {
+            const idx = off + c;
+            if (!forbidden[idx]) pool.push(idx);
+          }
+        }
+        // Partial Fisher-Yates
+        const count = Math.min(minesPerQuadrant, pool.length);
+        for (let i = 0; i < count; i++) {
+          const j = i + Math.floor(Math.random() * (pool.length - i));
+          const tmp = pool[i];
+          pool[i] = pool[j];
+          pool[j] = tmp;
+          mines[pool[i]] = 1;
+        }
+      }
+    } else {
+      const pool = [];
+      for (let i = 0; i < totalCells; i++) {
+        if (!forbidden[i]) pool.push(i);
+      }
+      const count = Math.min(totalMines, pool.length);
+      for (let i = 0; i < count; i++) {
+        const j = i + Math.floor(Math.random() * (pool.length - i));
+        const tmp = pool[i];
+        pool[i] = pool[j];
+        pool[j] = tmp;
+        mines[pool[i]] = 1;
+      }
+    }
+
+    computeAdjacency();
+  }
+
+  function startTimer() {
+    clearInterval(timerInterval);
+    startTime = Date.now();
+    timerInterval = setInterval(() => {
+      if (gameStatus !== 'playing') return;
+      elapsedSec = Math.floor((Date.now() - startTime) / 1000);
+      const m = String(Math.floor(elapsedSec / 60)).padStart(2, '0');
+      const s = String(elapsedSec % 60).padStart(2, '0');
+      hudTimer.textContent = `${m}:${s}`;
+    }, 250);
+  }
+
+  // ===== CORE GAMEPLAY =====
+  function revealCell(idx) {
+    if (gameStatus === 'won' || gameStatus === 'lost') return;
+    if (flagged[idx] || revealed[idx]) return;
+
+    if (gameStatus === 'ready') {
+      placeMines(idx);
+      gameStatus = 'playing';
+      startTimer();
+    }
+
+    if (mines[idx]) {
+      explodedIdx = idx;
+      revealed[idx] = 1;
+      finishGame(false, 'Šlápl jsi na minu!', 'Klikni na „Hrát znovu“ nebo si prohlédni rozmístění min.');
+      return;
+    }
+
+    // Iterative BFS flood fill (safe for 200x200)
+    const queue = [idx];
+    let head = 0;
+    let newlyRevealed = 0;
+    const nb = [];
+
+    while (head < queue.length) {
+      const cur = queue[head++];
+      if (revealed[cur] || flagged[cur] || mines[cur]) continue;
+      revealed[cur] = 1;
+      revealedCount++;
+      newlyRevealed++;
+
+      if (adj[cur] === 0) {
+        getNeighbors(cur, nb);
+        for (let k = 0; k < nb.length; k++) {
+          const nIdx = nb[k];
+          if (!revealed[nIdx] && !flagged[nIdx] && !mines[nIdx]) {
+            queue.push(nIdx);
+          }
+        }
+      }
+    }
+
+    if (newlyRevealed > 3) sfx.flood();
+    else if (newlyRevealed > 0) sfx.reveal();
+
+    checkWin();
+    updateHud();
+    render();
+  }
+
+  function toggleFlag(idx) {
+    if (gameStatus !== 'ready' && gameStatus !== 'playing') return;
+    if (revealed[idx] || quantumFixed[idx]) return;
+
+    if (flagged[idx]) {
+      flagged[idx] = 0;
+      flagCount--;
+      quadrantFlagCounts[getQuadrant(idx)]--;
+      sfx.flag(false);
+    } else {
+      flagged[idx] = 1;
+      flagCount++;
+      quadrantFlagCounts[getQuadrant(idx)]++;
+      sfx.flag(true);
+    }
+    updateHud();
+    render();
+  }
+
+  function chordReveal(idx) {
+    if (gameStatus !== 'playing' || !revealed[idx] || adj[idx] === 0) return;
+    const nb = [];
+    getNeighbors(idx, nb);
+    let fCount = 0;
+    for (let i = 0; i < nb.length; i++) {
+      if (flagged[nb[i]]) fCount++;
+    }
+    if (fCount !== adj[idx]) return;
+    for (let i = 0; i < nb.length; i++) {
+      const nIdx = nb[i];
+      if (!revealed[nIdx] && !flagged[nIdx]) {
+        revealCell(nIdx);
+        if (gameStatus !== 'playing') return;
+      }
+    }
+  }
+
+  function checkWin() {
+    if (revealedCount === totalCells - totalMines) {
+      // Auto-flag remaining mines
+      for (let i = 0; i < totalCells; i++) {
+        if (mines[i] && !flagged[i]) {
+          flagged[i] = 1;
+          flagCount++;
+          quadrantFlagCounts[getQuadrant(i)]++;
+        }
+      }
+      const extra = config.mode === 'schrodinger' ? ` · Vyřešené paradoxy: ${quantumSuccessCount}` : '';
+      finishGame(true, 'Pole vyčištěno!', `Čas: ${hudTimer.textContent}${extra}`);
+    }
+  }
+
+  function finishGame(won, title, subtitle) {
+    gameStatus = won ? 'won' : 'lost';
+    quantumMode = false;
+    clearInterval(timerInterval);
+    if (won) sfx.win();
+    else sfx.boom();
+
+    endIcon.textContent = won ? '🏆' : '💥';
+    endTitle.textContent = title;
+    endSub.textContent = subtitle;
+    endBanner.classList.remove('hidden');
+    updateHud();
+    render();
+  }
+
+  // ===== SCHRÖDINGER LOGIC SOLVER & QUANTUM COLLAPSE =====
+  // Analyzes all revealed numbers (ignoring potentially wrong user flags, honoring quantumFixed)
+  // Returns { safeCells: Set, mineCells: Set, components: Array }
+  function runLogicSolver() {
+    const safeCells = new Set();
+    const mineCells = new Set();
+    const nb = [];
+
+    // Gather constraints from revealed numbered cells
+    const rawConstraints = [];
+    for (let i = 0; i < totalCells; i++) {
+      if (!revealed[i] || adj[i] === 0) continue;
+      getNeighbors(i, nb);
+      const vars = [];
+      let fixedMines = 0;
+      for (let k = 0; k < nb.length; k++) {
+        const nIdx = nb[k];
+        if (!revealed[nIdx]) {
+          if (quantumFixed[nIdx]) fixedMines++;
+          else vars.push(nIdx);
+        }
+      }
+      if (vars.length > 0) {
+        rawConstraints.push({
+          source: i,
+          vars: new Set(vars),
+          rem: adj[i] - fixedMines
+        });
+      }
+    }
+
+    // Step 1: Iterative Basic & Subset Deduction
+    let changed = true;
+    while (changed) {
+      changed = false;
+      for (let i = 0; i < rawConstraints.length; i++) {
+        const c = rawConstraints[i];
+        // Prune already known
+        for (const v of Array.from(c.vars)) {
+          if (safeCells.has(v)) {
+            c.vars.delete(v);
+            changed = true;
+          } else if (mineCells.has(v)) {
+            c.vars.delete(v);
+            c.rem--;
+            changed = true;
+          }
+        }
+        if (c.vars.size === 0) continue;
+        if (c.rem === 0) {
+          for (const v of c.vars) safeCells.add(v);
+          c.vars.clear();
+          changed = true;
+        } else if (c.rem === c.vars.size) {
+          for (const v of c.vars) mineCells.add(v);
+          c.vars.clear();
+          c.rem = 0;
+          changed = true;
+        }
+      }
+
+      // Pairwise subset subtraction for active constraints
+      const active = rawConstraints.filter(c => c.vars.size > 0);
+      // Index by first variable or spatial locality via varToConstraints
+      const varToC = new Map();
+      for (let i = 0; i < active.length; i++) {
+        for (const v of active[i].vars) {
+          let list = varToC.get(v);
+          if (!list) { list = []; varToC.set(v, list); }
+          list.push(active[i]);
+        }
+      }
+
+      const checkedPairs = new Set();
+      for (const list of varToC.values()) {
+        for (let a = 0; a < list.length; a++) {
+          for (let b = a + 1; b < list.length; b++) {
+            const c1 = list[a];
+            const c2 = list[b];
+            const key = c1.source < c2.source ? `${c1.source}:${c2.source}` : `${c2.source}:${c1.source}`;
+            if (checkedPairs.has(key)) continue;
+            checkedPairs.add(key);
+
+            if (c1.vars.size === 0 || c2.vars.size === 0) continue;
+            let small = c1, big = c2;
+            if (c1.vars.size > c2.vars.size) { small = c2; big = c1; }
+
+            let isSubset = true;
+            for (const v of small.vars) {
+              if (!big.vars.has(v)) { isSubset = false; break; }
+            }
+            if (isSubset && big.vars.size > small.vars.size) {
+              const diffRem = big.rem - small.rem;
+              const diffVars = [];
+              for (const v of big.vars) {
+                if (!small.vars.has(v)) diffVars.push(v);
+              }
+              if (diffRem === 0) {
+                for (const v of diffVars) safeCells.add(v);
+                changed = true;
+              } else if (diffRem === diffVars.length) {
+                for (const v of diffVars) mineCells.add(v);
+                changed = true;
+              }
+            }
+          }
+        }
+      }
+    }
+
+    // Step 2: Connected Components Exact Backtracking (for deeper coupled deductions & quantum collapse)
+    const activeConstraints = rawConstraints
+      .filter(c => c.vars.size > 0)
+      .map(c => ({ vars: Array.from(c.vars), rem: c.rem }));
+
+    const varToCons = new Map();
+    for (let i = 0; i < activeConstraints.length; i++) {
+      for (const v of activeConstraints[i].vars) {
+        let list = varToCons.get(v);
+        if (!list) { list = []; varToCons.set(v, list); }
+        list.push(i);
+      }
+    }
+
+    const visitedVar = new Set();
+    const components = [];
+
+    for (const startVar of varToCons.keys()) {
+      if (visitedVar.has(startVar)) continue;
+      const compVars = [];
+      const compConsIdx = new Set();
+      const q = [startVar];
+      visitedVar.add(startVar);
+      while (q.length) {
+        const v = q.pop();
+        compVars.push(v);
+        const cList = varToCons.get(v);
+        for (let i = 0; i < cList.length; i++) {
+          const ci = cList[i];
+          if (!compConsIdx.has(ci)) {
+            compConsIdx.add(ci);
+            const cv = activeConstraints[ci].vars;
+            for (let j = 0; j < cv.length; j++) {
+              if (!visitedVar.has(cv[j])) {
+                visitedVar.add(cv[j]);
+                q.push(cv[j]);
+              }
+            }
+          }
+        }
+      }
+      components.push({
+        vars: compVars,
+        constraints: Array.from(compConsIdx).map(ci => activeConstraints[ci])
+      });
+    }
+
+    // Remaining global mines count check (if all remaining mines are accounted for)
+    let knownFixedTotal = mineCells.size;
+    for (let i = 0; i < totalCells; i++) {
+      if (quantumFixed[i]) knownFixedTotal++;
+    }
+    const frontierVarSet = new Set(varToCons.keys());
+    const interiorUnrevealed = [];
+    for (let i = 0; i < totalCells; i++) {
+      if (!revealed[i] && !quantumFixed[i] && !safeCells.has(i) && !mineCells.has(i) && !frontierVarSet.has(i)) {
+        interiorUnrevealed.push(i);
+      }
+    }
+
+    if (knownFixedTotal === totalMines) {
+      // Every remaining unrevealed cell is safe!
+      for (const v of frontierVarSet) safeCells.add(v);
+      for (const v of interiorUnrevealed) safeCells.add(v);
+    }
+
+    // Solve each small/medium component exactly
+    for (const comp of components) {
+      if (comp.vars.length > 22) continue; // Guard against exponential blowup on huge frontiers
+      const res = solveComponent(comp, 20000);
+      comp.solutionStats = res;
+      if (res && res.complete && res.totalSolutions > 0) {
+        for (let i = 0; i < comp.vars.length; i++) {
+          if (res.mineCounts[i] === 0) safeCells.add(comp.vars[i]);
+          else if (res.mineCounts[i] === res.totalSolutions) mineCells.add(comp.vars[i]);
+        }
+      }
+    }
+
+    return { safeCells, mineCells, components, interiorUnrevealed, frontierVarSet };
+  }
+
+  function solveComponent(comp, maxSteps, forceZeroVar = -1) {
+    const vars = comp.vars;
+    const nV = vars.length;
+    const varIndex = new Map();
+    for (let i = 0; i < nV; i++) varIndex.set(vars[i], i);
+
+    const cons = comp.constraints.map(c => ({
+      idxs: c.vars.map(v => varIndex.get(v)),
+      rem: c.rem
+    }));
+
+    const varCons = Array.from({ length: nV }, () => []);
+    for (let ci = 0; ci < cons.length; ci++) {
+      for (const vi of cons[ci].idxs) varCons[vi].push(ci);
+    }
+
+    const assign = new Int8Array(nV).fill(-1);
+    const curMines = new Int16Array(cons.length);
+    const curUnassigned = new Int16Array(cons.length);
+    for (let ci = 0; ci < cons.length; ci++) curUnassigned[ci] = cons[ci].idxs.length;
+
+    const mineCounts = new Int32Array(nV);
+    let totalSolutions = 0;
+    let steps = 0;
+    let complete = true;
+    let sampleSolution = null;
+
+    const forceIdx = forceZeroVar >= 0 ? varIndex.get(forceZeroVar) : -1;
+
+    function backtrack(pos) {
+      if (++steps > maxSteps) { complete = false; return; }
+      if (forceIdx >= 0 && sampleSolution) return; // Only need one valid collapse solution
+
+      if (pos === nV) {
+        totalSolutions++;
+        if (forceIdx >= 0 && !sampleSolution) {
+          sampleSolution = new Int8Array(assign);
+        }
+        for (let i = 0; i < nV; i++) {
+          if (assign[i] === 1) mineCounts[i]++;
+        }
+        return;
+      }
+
+      const tryVals = (pos === forceIdx) ? [0] : [0, 1];
+      for (let t = 0; t < tryVals.length; t++) {
+        const val = tryVals[t];
+        assign[pos] = val;
+        let ok = true;
+        const cl = varCons[pos];
+        for (let k = 0; k < cl.length; k++) {
+          const ci = cl[k];
+          curUnassigned[ci]--;
+          if (val === 1) curMines[ci]++;
+          if (curMines[ci] > cons[ci].rem || curMines[ci] + curUnassigned[ci] < cons[ci].rem) {
+            ok = false;
+          }
+        }
+        if (ok) backtrack(pos + 1);
+        for (let k = 0; k < cl.length; k++) {
+          const ci = cl[k];
+          curUnassigned[ci]++;
+          if (val === 1) curMines[ci]--;
+        }
+        assign[pos] = -1;
+        if (!complete) return;
+        if (forceIdx >= 0 && sampleSolution) return;
+      }
+    }
+
+    backtrack(0);
+    return { complete, totalSolutions, mineCounts, sampleSolution };
+  }
+
+  function handleQuantumClick(targetIdx) {
+    if (gameStatus !== 'playing') {
+      showToast('Kvantového žolíka můžeš použít až po prvním odkrytí.');
+      return;
+    }
+    if (revealed[targetIdx] || quantumFixed[targetIdx]) {
+      showToast('Klikni na neodkryté políčko.');
+      return;
+    }
+
+    const analysis = runLogicSolver();
+
+    // 1. Check if ANY guaranteed safe move existed!
+    if (analysis.safeCells.size > 0) {
+      const missed = analysis.safeCells.values().next().value;
+      missedLogicalIdx = missed;
+      quantumMode = false;
+      centerOnCell(missed);
+      finishGame(
+        false,
+        'Šlo to dopočítat! Kvantový žolík selhal.',
+        'Zeleně označené políčko šlo bezpečně odvodit čistou logikou.'
+      );
+      return;
+    }
+
+    // 2. Truly no deterministic safe move exists! Quantum Joker succeeds!
+    quantumMode = false;
+
+    // If the clicked cell is provably a mine in every valid configuration, safely neutralize it
+    if (analysis.mineCells.has(targetIdx)) {
+      quantumFixed[targetIdx] = 1;
+      if (!flagged[targetIdx]) {
+        flagged[targetIdx] = 1;
+        flagCount++;
+        quadrantFlagCounts[getQuadrant(targetIdx)]++;
+      }
+      quantumSuccessCount++;
+      sfx.quantumOk();
+      showToast('⚛️ Paradox vyřešen! Mina bezpečně zneškodněna.');
+      updateHud();
+      render();
+      return;
+    }
+
+    // Otherwise, ensure targetIdx is SAFE (0) by collapsing superposition consistently if needed
+    if (mines[targetIdx] === 1) {
+      let collapsed = false;
+
+      if (analysis.frontierVarSet.has(targetIdx)) {
+        // Find the component containing targetIdx
+        const comp = analysis.components.find(c => c.vars.includes(targetIdx));
+        if (comp && comp.vars.length <= 22) {
+          const res = solveComponent(comp, 30000, targetIdx);
+          if (res && res.sampleSolution) {
+            let oldMinesInComp = 0;
+            let newMinesInComp = 0;
+            for (let i = 0; i < comp.vars.length; i++) {
+              oldMinesInComp += mines[comp.vars[i]];
+              newMinesInComp += res.sampleSolution[i];
+            }
+            const delta = newMinesInComp - oldMinesInComp;
+            // Adjust delta using interior unrevealed cells if needed
+            const interiorMines = analysis.interiorUnrevealed.filter(i => mines[i] === 1);
+            const interiorEmpty = analysis.interiorUnrevealed.filter(i => mines[i] === 0);
+
+            if ((delta === 0) ||
+                (delta > 0 && interiorMines.length >= delta) ||
+                (delta < 0 && interiorEmpty.length >= -delta)) {
+              for (let i = 0; i < comp.vars.length; i++) {
+                mines[comp.vars[i]] = res.sampleSolution[i];
+              }
+              if (delta > 0) {
+                for (let k = 0; k < delta; k++) mines[interiorMines[k]] = 0;
+              } else if (delta < 0) {
+                for (let k = 0; k < -delta; k++) mines[interiorEmpty[k]] = 1;
+              }
+              computeAdjacency();
+              collapsed = true;
+            }
+          }
+        }
+      } else {
+        // Target is an interior cell: swap its mine with an empty interior cell
+        const emptyInterior = analysis.interiorUnrevealed.find(i => i !== targetIdx && mines[i] === 0);
+        if (emptyInterior !== undefined) {
+          mines[targetIdx] = 0;
+          mines[emptyInterior] = 1;
+          computeAdjacency();
+          collapsed = true;
+        }
+      }
+
+      if (!collapsed) {
+        // Fallback if huge component exceeded search budget: safely neutralize mine
+        quantumFixed[targetIdx] = 1;
+        if (!flagged[targetIdx]) {
+          flagged[targetIdx] = 1;
+          flagCount++;
+          quadrantFlagCounts[getQuadrant(targetIdx)]++;
+        }
+        quantumSuccessCount++;
+        sfx.quantumOk();
+        showToast('⚛️ Paradox vyřešen! Mina bezpečně zneškodněna.');
+        updateHud();
+        render();
+        return;
+      }
+    }
+
+    // Now targetIdx is guaranteed safe — remove flag if player had one and reveal!
+    if (flagged[targetIdx]) {
+      flagged[targetIdx] = 0;
+      flagCount--;
+      quadrantFlagCounts[getQuadrant(targetIdx)]--;
+    }
+    quantumSuccessCount++;
+    sfx.quantumOk();
+    showToast('⚛️ Paradox vyřešen! Superpozice se zhroutila v tvůj prospěch.');
+    revealCell(targetIdx);
+  }
+
+  // ===== CAMERA & VIEWPORT =====
+  function resizeCanvas() {
+    const rect = container.getBoundingClientRect();
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = Math.max(1, Math.floor(rect.width * dpr));
+    canvas.height = Math.max(1, Math.floor(rect.height * dpr));
+    canvas.style.width = `${rect.width}px`;
+    canvas.style.height = `${rect.height}px`;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    if (!manualZoom) fitCamera();
+    else clampCamera();
+    render();
+  }
+
+  function fitCamera() {
+    const rect = container.getBoundingClientRect();
+    const pad = 20;
+    const fitSize = Math.floor(Math.min((rect.width - pad) / N, (rect.height - pad) / N));
+    // Fill visible viewport cleanly; only switch to scrollable pan mode when cells would be too tiny (<14px)
+    cellSize = Math.max(14, Math.min(64, fitSize));
+    const boardPx = N * cellSize;
+    camX = Math.floor((rect.width - boardPx) / 2);
+    camY = Math.floor((rect.height - boardPx) / 2);
+    clampCamera();
+  }
+
+  function clampCamera() {
+    const rect = container.getBoundingClientRect();
+    const boardPx = N * cellSize;
+    const margin = 48;
+    if (boardPx + margin * 2 <= rect.width) {
+      camX = Math.floor((rect.width - boardPx) / 2);
+    } else {
+      camX = Math.min(margin, Math.max(rect.width - boardPx - margin, camX));
+    }
+    if (boardPx + margin * 2 <= rect.height) {
+      camY = Math.floor((rect.height - boardPx) / 2);
+    } else {
+      camY = Math.min(margin, Math.max(rect.height - boardPx - margin, camY));
+    }
+  }
+
+  function centerOnCell(idx) {
+    const rect = container.getBoundingClientRect();
+    const r = (idx / N) | 0;
+    const c = idx - r * N;
+    camX = Math.floor(rect.width / 2 - (c + 0.5) * cellSize);
+    camY = Math.floor(rect.height / 2 - (r + 0.5) * cellSize);
+    clampCamera();
+    render();
+  }
+
+  function zoomBy(factor, pivotX = null, pivotY = null) {
+    const rect = container.getBoundingClientRect();
+    const px = pivotX !== null ? pivotX : rect.width / 2;
+    const py = pivotY !== null ? pivotY : rect.height / 2;
+    const oldSize = cellSize;
+    const newSize = Math.max(10, Math.min(64, Math.round(oldSize * factor)));
+    if (newSize === oldSize) return;
+    manualZoom = true;
+
+    const worldX = (px - camX) / oldSize;
+    const worldY = (py - camY) / oldSize;
+    cellSize = newSize;
+    camX = Math.round(px - worldX * cellSize);
+    camY = Math.round(py - worldY * cellSize);
+    clampCamera();
+    render();
+  }
+
+  function screenToCell(clientX, clientY) {
+    const rect = canvas.getBoundingClientRect();
+    const x = clientX - rect.left;
+    const y = clientY - rect.top;
+    const c = Math.floor((x - camX) / cellSize);
+    const r = Math.floor((y - camY) / cellSize);
+    if (c < 0 || c >= N || r < 0 || r >= N) return -1;
+    return r * N + c;
+  }
+
+  // ===== RENDERING =====
+  function render() {
+    if (!mines) return;
+    const rect = container.getBoundingClientRect();
+    const W = rect.width;
+    const H = rect.height;
+
+    ctx.fillStyle = '#090e1a';
+    ctx.fillRect(0, 0, W, H);
+
+    const boardPx = N * cellSize;
+
+    // Board drop frame
+    ctx.fillStyle = '#0f172a';
+    ctx.fillRect(camX - 3, camY - 3, boardPx + 6, boardPx + 6);
+    ctx.strokeStyle = quantumMode ? '#a855f7' : (config.mode === 'torus' ? '#10b981' : '#334155');
+    ctx.lineWidth = quantumMode ? 2.5 : 1.5;
+    ctx.strokeRect(camX - 3, camY - 3, boardPx + 6, boardPx + 6);
+
+    // Viewport culling
+    const cStart = Math.max(0, Math.floor(-camX / cellSize));
+    const cEnd = Math.min(N - 1, Math.ceil((W - camX) / cellSize));
+    const rStart = Math.max(0, Math.floor(-camY / cellSize));
+    const rEnd = Math.min(N - 1, Math.ceil((H - camY) / cellSize));
+
+    // In Torus mode, highlight wrapped neighbors when hovering an edge cell
+    let torusHighlight = null;
+    if (config.mode === 'torus' && hoverIdx >= 0 && (gameStatus === 'playing' || gameStatus === 'ready')) {
+      const hr = (hoverIdx / N) | 0;
+      const hc = hoverIdx - hr * N;
+      if (hr === 0 || hr === N - 1 || hc === 0 || hc === N - 1) {
+        const nb = [];
+        getNeighbors(hoverIdx, nb);
+        torusHighlight = new Set(nb);
+      }
+    }
+
+    const fontSize = Math.max(9, Math.floor(cellSize * 0.56));
+    ctx.font = `700 ${fontSize}px "JetBrains Mono", monospace`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+
+    const showAllMines = gameStatus === 'lost';
+    const gap = cellSize >= 18 ? 1 : 0.5;
+
+    for (let r = rStart; r <= rEnd; r++) {
+      const y = camY + r * cellSize;
+      const rowOff = r * N;
+      for (let c = cStart; c <= cEnd; c++) {
+        const idx = rowOff + c;
+        const x = camX + c * cellSize;
+
+        if (revealed[idx]) {
+          if (idx === explodedIdx) {
+            ctx.fillStyle = '#dc2626';
+          } else {
+            ctx.fillStyle = ((r + c) & 1) ? '#131d31' : '#162137';
+          }
+          ctx.fillRect(x + gap, y + gap, cellSize - gap * 2, cellSize - gap * 2);
+
+          if (mines[idx]) {
+            drawMine(x, y, cellSize);
+          } else if (adj[idx] > 0) {
+            ctx.fillStyle = NUM_COLORS[adj[idx]];
+            ctx.fillText(String(adj[idx]), x + cellSize / 2, y + cellSize / 2 + 0.5);
+          }
+        } else {
+          // Unrevealed tile
+          const isHover = idx === hoverIdx;
+          if (quantumFixed[idx]) {
+            ctx.fillStyle = '#3b0764';
+          } else if (isHover) {
+            ctx.fillStyle = quantumMode ? '#6b21a8' : '#3b4e6b';
+          } else {
+            ctx.fillStyle = ((r + c) & 1) ? '#233148' : '#283852';
+          }
+          ctx.fillRect(x + gap, y + gap, cellSize - gap * 2, cellSize - gap * 2);
+
+          // Subtle top-left bevel when tiles are large enough
+          if (cellSize >= 16) {
+            ctx.fillStyle = 'rgba(255,255,255,0.06)';
+            ctx.fillRect(x + gap, y + gap, cellSize - gap * 2, 2);
+          }
+
+          if (torusHighlight && torusHighlight.has(idx)) {
+            ctx.strokeStyle = 'rgba(16, 185, 129, 0.75)';
+            ctx.lineWidth = 1.5;
+            ctx.strokeRect(x + 1.5, y + 1.5, cellSize - 3, cellSize - 3);
+          }
+
+          if (showAllMines && mines[idx] && !flagged[idx]) {
+            drawMine(x, y, cellSize);
+          } else if (flagged[idx]) {
+            if (showAllMines && !mines[idx]) {
+              // Wrong flag X
+              ctx.strokeStyle = '#f87171';
+              ctx.lineWidth = 2;
+              ctx.beginPath();
+              ctx.moveTo(x + cellSize * 0.25, y + cellSize * 0.25);
+              ctx.lineTo(x + cellSize * 0.75, y + cellSize * 0.75);
+              ctx.moveTo(x + cellSize * 0.75, y + cellSize * 0.25);
+              ctx.lineTo(x + cellSize * 0.25, y + cellSize * 0.75);
+              ctx.stroke();
+            } else {
+              drawFlag(x, y, cellSize, quantumFixed[idx] === 1);
+            }
+          }
+        }
+      }
+    }
+
+    // Quadrants divider crosshair
+    if (config.mode === 'quadrants') {
+      const midX = camX + (N / 2) * cellSize;
+      const midY = camY + (N / 2) * cellSize;
+      ctx.strokeStyle = '#f59e0b';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.moveTo(midX, camY);
+      ctx.lineTo(midX, camY + boardPx);
+      ctx.moveTo(camX, midY);
+      ctx.lineTo(camX + boardPx, midY);
+      ctx.stroke();
+    }
+
+    // Highlight missed logical cell on Schrödinger failure
+    if (missedLogicalIdx >= 0) {
+      const mr = (missedLogicalIdx / N) | 0;
+      const mc = missedLogicalIdx - mr * N;
+      const mx = camX + mc * cellSize;
+      const my = camY + mr * cellSize;
+      const pulse = 0.5 + 0.5 * Math.sin(Date.now() / 180);
+      ctx.strokeStyle = `rgba(74, 222, 128, ${0.55 + 0.45 * pulse})`;
+      ctx.lineWidth = 3;
+      ctx.strokeRect(mx + 1, my + 1, cellSize - 2, cellSize - 2);
+    }
+
+    // Minimap update
+    const needsMinimap = boardPx > W + 10 || boardPx > H + 10;
+    if (needsMinimap) {
+      minimapWrap.classList.remove('hidden');
+      renderMinimap(W, H, boardPx);
+    } else {
+      minimapWrap.classList.add('hidden');
+    }
+  }
+
+  function drawMine(x, y, s) {
+    const cx = x + s / 2;
+    const cy = y + s / 2;
+    const rad = Math.max(2.5, s * 0.24);
+    ctx.fillStyle = '#0f172a';
+    ctx.beginPath();
+    ctx.arc(cx, cy, rad, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#f43f5e';
+    ctx.beginPath();
+    ctx.arc(cx - rad * 0.25, cy - rad * 0.25, rad * 0.35, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  function drawFlag(x, y, s, isQuantum) {
+    const cx = x + s / 2;
+    const cy = y + s / 2;
+    const poleX = cx - s * 0.1;
+    ctx.strokeStyle = '#cbd5e1';
+    ctx.lineWidth = Math.max(1.2, s * 0.08);
+    ctx.beginPath();
+    ctx.moveTo(poleX, cy + s * 0.28);
+    ctx.lineTo(poleX, cy - s * 0.26);
+    ctx.stroke();
+
+    ctx.fillStyle = isQuantum ? '#c084fc' : '#f43f5e';
+    ctx.beginPath();
+    ctx.moveTo(poleX, cy - s * 0.28);
+    ctx.lineTo(poleX + s * 0.34, cy - s * 0.12);
+    ctx.lineTo(poleX, cy + s * 0.04);
+    ctx.closePath();
+    ctx.fill();
+  }
+
+  function renderMinimap(W, H, boardPx) {
+    const mw = minimapCanvas.width;
+    const mh = minimapCanvas.height;
+    mctx.fillStyle = '#1e293b';
+    mctx.fillRect(0, 0, mw, mh);
+
+    // Sample grid onto minimap
+    const step = Math.max(1, Math.floor(N / mw));
+    const scale = mw / N;
+    for (let r = 0; r < N; r += step) {
+      const rowOff = r * N;
+      for (let c = 0; c < N; c += step) {
+        const idx = rowOff + c;
+        if (revealed[idx]) {
+          mctx.fillStyle = '#0f172a';
+          mctx.fillRect(c * scale, r * scale, Math.max(1, step * scale), Math.max(1, step * scale));
+        } else if (flagged[idx]) {
+          mctx.fillStyle = '#f43f5e';
+          mctx.fillRect(c * scale, r * scale, Math.max(1.5, step * scale), Math.max(1.5, step * scale));
+        }
+      }
+    }
+
+    if (config.mode === 'quadrants') {
+      mctx.strokeStyle = 'rgba(245, 158, 11, 0.7)';
+      mctx.lineWidth = 1;
+      mctx.beginPath();
+      mctx.moveTo(mw / 2, 0); mctx.lineTo(mw / 2, mh);
+      mctx.moveTo(0, mh / 2); mctx.lineTo(mw, mh / 2);
+      mctx.stroke();
+    }
+
+    // Viewport box
+    const vx = Math.max(0, (-camX / boardPx) * mw);
+    const vy = Math.max(0, (-camY / boardPx) * mh);
+    const vw = Math.min(mw, (W / boardPx) * mw);
+    const vh = Math.min(mh, (H / boardPx) * mh);
+    mctx.strokeStyle = '#38bdf8';
+    mctx.lineWidth = 1.5;
+    mctx.strokeRect(vx, vy, vw, vh);
+  }
+
+  function updateHud() {
+    const meta = MODE_META[config.mode];
+    hudModeBadge.textContent = meta.name;
+    hudModeBadge.className = `text-[11px] font-semibold px-2 py-0.5 rounded-full border ${meta.badgeClass}`;
+    hudSizeLabel.textContent = `${N} × ${N}`;
+
+    const rem = totalMines - flagCount;
+    hudMines.textContent = String(rem).padStart(3, '0');
+
+    if (config.mode === 'schrodinger') {
+      btnQuantum.classList.remove('hidden');
+      btnQuantum.classList.add('flex');
+      quantumCountEl.textContent = String(quantumSuccessCount);
+      if (quantumMode) {
+        btnQuantum.classList.add('bg-purple-600', 'text-white', 'quantum-active');
+        btnQuantum.classList.remove('bg-purple-600/25', 'text-purple-200');
+      } else {
+        btnQuantum.classList.remove('bg-purple-600', 'text-white', 'quantum-active');
+        btnQuantum.classList.add('bg-purple-600/25', 'text-purple-200');
+      }
+    } else {
+      btnQuantum.classList.add('hidden');
+      btnQuantum.classList.remove('flex');
+    }
+
+    if (config.mode === 'quadrants') {
+      quadrantHud.classList.remove('hidden');
+      quadrantHud.classList.add('flex');
+      for (let q = 0; q < 4; q++) {
+        qEls[q].textContent = String(minesPerQuadrant - quadrantFlagCounts[q]);
+      }
+    } else {
+      quadrantHud.classList.add('hidden');
+      quadrantHud.classList.remove('flex');
+    }
+
+    // Tool buttons
+    [
+      [btnToolReveal, 'reveal'],
+      [btnToolFlag, 'flag'],
+      [btnToolPan, 'pan']
+    ].forEach(([btn, tool]) => {
+      if (activeTool === tool) {
+        btn.className = 'px-2 py-1 rounded text-xs font-semibold bg-sky-600 text-white cursor-pointer';
+      } else {
+        btn.className = 'px-2 py-1 rounded text-xs font-semibold text-slate-400 hover:text-white cursor-pointer';
+      }
+    });
+  }
+
+  // ===== POINTER & KEYBOARD EVENTS =====
+  canvas.addEventListener('contextmenu', e => e.preventDefault());
+
+  canvas.addEventListener('pointerdown', e => {
+    if (e.button === 2) {
+      const idx = screenToCell(e.clientX, e.clientY);
+      if (idx >= 0) toggleFlag(idx);
+      return;
+    }
+    isPointerDown = true;
+    pointerButton = e.button;
+    pointerStartX = e.clientX;
+    pointerStartY = e.clientY;
+    camStartX = camX;
+    camStartY = camY;
+    didDrag = false;
+    longPressFired = false;
+    canvas.setPointerCapture(e.pointerId);
+
+    // Touch long-press for flagging
+    if (e.pointerType === 'touch' && activeTool === 'reveal') {
+      const idx = screenToCell(e.clientX, e.clientY);
+      clearTimeout(longPressTimer);
+      longPressTimer = setTimeout(() => {
+        if (isPointerDown && !didDrag && idx >= 0) {
+          longPressFired = true;
+          toggleFlag(idx);
+        }
+      }, 380);
+    }
+  });
+
+  canvas.addEventListener('pointermove', e => {
+    const idx = screenToCell(e.clientX, e.clientY);
+    if (idx !== hoverIdx) {
+      hoverIdx = idx;
+      if (!isPointerDown) render();
+    }
+
+    if (!isPointerDown) return;
+    const dx = e.clientX - pointerStartX;
+    const dy = e.clientY - pointerStartY;
+    const canPan = activeTool === 'pan' || pointerButton === 1;
+    if (canPan && Math.hypot(dx, dy) > 3) {
+      didDrag = true;
+      clearTimeout(longPressTimer);
+      camX = camStartX + dx;
+      camY = camStartY + dy;
+      clampCamera();
+      render();
+    }
+  });
+
+  canvas.addEventListener('pointerup', e => {
+    clearTimeout(longPressTimer);
+    if (!isPointerDown) return;
+    isPointerDown = false;
+    try { canvas.releasePointerCapture(e.pointerId); } catch (_) {}
+
+    if (didDrag || longPressFired || pointerButton === 1) return;
+
+    const idx = screenToCell(e.clientX, e.clientY);
+    if (idx < 0) return;
+
+    if (quantumMode && config.mode === 'schrodinger') {
+      handleQuantumClick(idx);
+      return;
+    }
+
+    if (activeTool === 'flag') {
+      toggleFlag(idx);
+    } else if (activeTool === 'reveal') {
+      if (revealed[idx]) chordReveal(idx);
+      else revealCell(idx);
+    }
+  });
+
+  canvas.addEventListener('pointerleave', () => {
+    hoverIdx = -1;
+    render();
+  });
+
+  canvas.addEventListener('wheel', e => {
+    // Only zoom on explicit pinch / Ctrl+wheel so trackpads & Magic Mouse never cause accidental jumps
+    if (!e.ctrlKey && !e.metaKey) return;
+    e.preventDefault();
+    const rect = canvas.getBoundingClientRect();
+    const factor = e.deltaY < 0 ? 1.12 : 0.89;
+    zoomBy(factor, e.clientX - rect.left, e.clientY - rect.top);
+  }, { passive: false });
+
+  // Minimap click/drag navigation
+  let minimapDragging = false;
+  function jumpFromMinimap(e) {
+    const mRect = minimapCanvas.getBoundingClientRect();
+    const rx = Math.max(0, Math.min(1, (e.clientX - mRect.left) / mRect.width));
+    const ry = Math.max(0, Math.min(1, (e.clientY - mRect.top) / mRect.height));
+    const rect = container.getBoundingClientRect();
+    const boardPx = N * cellSize;
+    camX = Math.floor(rect.width / 2 - rx * boardPx);
+    camY = Math.floor(rect.height / 2 - ry * boardPx);
+    clampCamera();
+    render();
+  }
+  minimapCanvas.addEventListener('pointerdown', e => {
+    minimapDragging = true;
+    minimapCanvas.setPointerCapture(e.pointerId);
+    jumpFromMinimap(e);
+  });
+  minimapCanvas.addEventListener('pointermove', e => {
+    if (minimapDragging) jumpFromMinimap(e);
+  });
+  minimapCanvas.addEventListener('pointerup', e => {
+    minimapDragging = false;
+    try { minimapCanvas.releasePointerCapture(e.pointerId); } catch (_) {}
+  });
+
+  // Keyboard shortcuts
+  window.addEventListener('keydown', e => {
+    if (!setupModal.classList.contains('hidden')) return;
+    if (e.code === 'Space' && config.mode === 'schrodinger' && gameStatus === 'playing') {
+      e.preventDefault();
+      quantumMode = !quantumMode;
+      updateHud();
+      render();
+      if (quantumMode) showToast('⚛️ Kvantový žolík aktivní — klikni na nejisté políčko.');
+    } else if (e.key === '+' || e.key === '=') {
+      zoomBy(1.18);
+    } else if (e.key === '-') {
+      zoomBy(0.84);
+    }
+  });
+
+  // ===== UI BUTTON WIRING =====
+  btnToolReveal.addEventListener('click', () => { activeTool = 'reveal'; updateHud(); });
+  btnToolFlag.addEventListener('click', () => { activeTool = 'flag'; updateHud(); });
+  btnToolPan.addEventListener('click', () => { activeTool = 'pan'; updateHud(); });
+  btnZoomIn.addEventListener('click', () => zoomBy(1.2));
+  btnZoomOut.addEventListener('click', () => zoomBy(0.82));
+  btnZoomFit.addEventListener('click', () => { manualZoom = false; fitCamera(); render(); });
+
+  btnMute.addEventListener('click', () => {
+    muted = !muted;
+    btnMute.textContent = muted ? '🔇' : '🔊';
+  });
+
+  btnQuantum.addEventListener('click', () => {
+    if (gameStatus !== 'playing') {
+      showToast('Kvantového žolíka zapni až po prvním odkrytí.');
+      return;
+    }
+    quantumMode = !quantumMode;
+    updateHud();
+    render();
+    if (quantumMode) showToast('⚛️ Kvantový žolík aktivní — klikni na nejisté políčko.');
+  });
+
+  btnRestart.addEventListener('click', () => initGame());
+  btnEndRestart.addEventListener('click', () => initGame());
+  btnMenu.addEventListener('click', () => setupModal.classList.remove('hidden'));
+  btnEndMenu.addEventListener('click', () => setupModal.classList.remove('hidden'));
+  btnCloseModal.addEventListener('click', () => setupModal.classList.add('hidden'));
+
+  // Modal controls
+  function syncModalUI() {
+    sizeSlider.value = String(config.size);
+    const cells = config.size * config.size;
+    sizeDisplay.innerHTML = `${config.size} × ${config.size} <span class="text-xs font-normal text-slate-400">(${cells.toLocaleString('cs-CZ')} políček)</span>`;
+
+    document.querySelectorAll('.preset-size').forEach(btn => {
+      const s = Number(btn.dataset.size);
+      btn.className = s === config.size
+        ? 'preset-size px-2.5 py-1 rounded-lg text-xs font-mono-num font-semibold bg-sky-600 text-white cursor-pointer'
+        : 'preset-size px-2.5 py-1 rounded-lg text-xs font-mono-num font-semibold bg-slate-800 hover:bg-slate-700 text-slate-300 cursor-pointer';
+    });
+
+    document.querySelectorAll('.preset-density').forEach(btn => {
+      const d = Number(btn.dataset.density);
+      btn.className = Math.abs(d - config.density) < 0.001
+        ? 'preset-density px-2.5 py-1 rounded-lg text-xs font-semibold bg-sky-600 text-white cursor-pointer'
+        : 'preset-density px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-300 cursor-pointer';
+    });
+
+    document.querySelectorAll('.mode-card').forEach(card => {
+      if (card.dataset.mode === config.mode) card.classList.add('selected');
+      else card.classList.remove('selected');
+    });
+  }
+
+  sizeSlider.addEventListener('input', () => {
+    config.size = Number(sizeSlider.value);
+    syncModalUI();
+  });
+
+  document.querySelectorAll('.preset-size').forEach(btn => {
+    btn.addEventListener('click', () => {
+      config.size = Number(btn.dataset.size);
+      syncModalUI();
+    });
+  });
+
+  document.querySelectorAll('.preset-density').forEach(btn => {
+    btn.addEventListener('click', () => {
+      config.density = Number(btn.dataset.density);
+      syncModalUI();
+    });
+  });
+
+  document.querySelectorAll('.mode-card').forEach(card => {
+    card.addEventListener('click', () => {
+      config.mode = card.dataset.mode;
+      syncModalUI();
+    });
+  });
+
+  btnStartGame.addEventListener('click', () => {
+    setupModal.classList.add('hidden');
+    initGame();
+  });
+
+  // Subtle animation loop only when pulsing missed logical cell
+  function tick() {
+    if (missedLogicalIdx >= 0) render();
+    animFrameId = requestAnimationFrame(tick);
+  }
+
+  window.addEventListener('resize', resizeCanvas);
+  window.addEventListener('load', () => {
+    syncModalUI();
+    resizeCanvas();
+    initGame();
+    if (animFrameId) cancelAnimationFrame(animFrameId);
+    animFrameId = requestAnimationFrame(tick);
+  });
+})();
+</script>
+</body>
+</html>
