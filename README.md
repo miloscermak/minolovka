@@ -16,6 +16,8 @@ Stačí otevřít soubor `index.html` v libovolném moderním prohlížeči (Chr
 
 ## Jak jsme při návrhu postupovali
 
+Varianty hry vymyslel Miloš Čermák. Hru napsalo Gemini (model Neon) na jeden zátah, celkem na tři prompty. Kontrolu, opravy a nasazení udělal Claude Code.
+
 1. **První vlna brainstormingu (10 nápadů):** Začali jsme širokým nástřelem deseti originálních mechanik — od dynamických prvků (posouvající se miny, šířící se spory, časová smyčka) až po čistě logické varianty (torus, antiminy, lhář, kvantová superpozice).
 2. **Zúžení směru na čistou logiku bez složitých pravidel:** Z první vlny vyplynula klíčová designová podmínka: *nová varianta nesmí hru zbytečně komplikovat* a má stát na férové dedukci, ne na náhodě ani na složitém učení nových pravidel.
 3. **Druhá vlna a výběr čtyř variant:** Rozvinuli jsme čistě logické koncepty s „jednovětým pravidlem“ (symetrie, domino miny, jezdcův dosah, okrajové součty, vyvážené kvadranty) a dotáhli autorský nápad na **Kvantového žolíka** pro Schrödingerovu minu. Výsledkem je čtveřice módů, které se vzájemně skvěle doplňují.
