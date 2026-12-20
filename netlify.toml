@@ -1,0 +1,4 @@
+# Statický web bez sestavování: celá hra je v index.html.
+[build]
+  publish = "."
+  command = ""
