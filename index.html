@@ -3,7 +3,13 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Minolovka — Klasika, Torus, Schrödinger & Kvadranty</title>
+  <title>Minolovka — Klasika, Torus, Schrödinger &amp; Kvadranty</title>
+  <meta name="description" content="Klasické Hledání min ve čtyřech variantách: klasika, torus, Schrödingerova mina a čtyři kvadranty. Pole od 20×20 do 200×200, zdarma v prohlížeči." />
+  <meta property="og:title" content="Minolovka ve čtyřech variantách" />
+  <meta property="og:description" content="Klasika, torus bez okrajů, Schrödingerova mina s kvantovým žolíkem a čtyři kvadranty." />
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://minolovka.inspiruj.se/" />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>💣</text></svg>" />
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -66,9 +72,55 @@
       cursor: pointer;
       border: 2px solid #0f172a;
     }
+
+    /* Podpis AIdventu (advent26/snippety/aidvent-podpis.html) */
+    a.aidvent-signature {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.55rem;
+      max-inline-size: 100%;
+      min-block-size: 2.65rem;
+      box-sizing: border-box;
+      padding: 0.3rem 0.65rem;
+      border: 1px solid #d2c8b6;
+      border-radius: 0.35rem;
+      background: #f3ecdc;
+      color: #1c1a17;
+      font: 600 0.8125rem/1.2 system-ui, sans-serif;
+      letter-spacing: normal;
+      text-align: left;
+      text-decoration: none;
+      text-transform: none;
+      vertical-align: middle;
+    }
+
+    .aidvent-signature__mark {
+      flex: none;
+      color: #c4301c;
+      font: italic 700 1.45rem/1 Caveat, "Segoe Print", "Bradley Hand", cursive;
+      transform: rotate(-8deg);
+    }
+
+    .aidvent-signature__credit {
+      display: block;
+      margin-top: 0.12rem;
+      color: #52473d;
+      font-size: 0.75rem;
+      font-weight: 400;
+    }
+
+    a.aidvent-signature:hover .aidvent-signature__title {
+      text-decoration: underline;
+      text-underline-offset: 0.15em;
+    }
+
+    a.aidvent-signature:focus-visible {
+      outline: 2px solid #c4301c;
+      outline-offset: 2px;
+    }
   </style>
 </head>
-<body class="flex flex-col h-screen w-screen bg-slate-950 text-slate-100">
+<body class="flex flex-col h-dvh w-full bg-slate-950 text-slate-100">
 
   <!-- TOP HUD -->
   <header class="shrink-0 bg-slate-900/95 border-b border-slate-800 px-3 py-2 flex flex-wrap items-center justify-between gap-2 z-20">
@@ -160,8 +212,19 @@
     </div>
   </main>
 
+  <!-- Patička je nad menu (z-50), aby byl podpis vidět i na úvodní obrazovce -->
+  <footer class="relative z-50 shrink-0 bg-slate-900 border-t border-slate-800 px-3 py-1.5 flex justify-center">
+    <a class="aidvent-signature" href="https://aidvent.inspiruj.se/" target="_blank" rel="noopener">
+      <span class="aidvent-signature__mark" aria-hidden="true">AI</span>
+      <span>
+        <span class="aidvent-signature__title">AIdvent 2026 · den 20 <span aria-hidden="true">↗</span></span>
+        <span class="aidvent-signature__credit">Projekt Miloše Čermáka a Inspiruj.se</span>
+      </span>
+    </a>
+  </footer>
+
   <!-- SETUP MODAL -->
-  <div id="setupModal" class="fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-40 flex items-center justify-center p-3 overflow-y-auto">
+  <div id="setupModal" class="fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-40 flex items-center justify-center p-3 pb-20 overflow-y-auto">
     <div class="bg-slate-900 border border-slate-700/80 rounded-2xl shadow-2xl w-full max-w-2xl p-5 sm:p-6 my-auto">
       <div class="flex items-start justify-between gap-3 mb-4">
         <div>
@@ -237,6 +300,7 @@
         </div>
       </div>
 
+      <p class="text-[11px] text-slate-400 text-center mb-3 sm:hidden">Ťuknutí: odkrýt · Podržení: vlaječka · Tažení: posun</p>
       <div class="flex items-center justify-between gap-3">
         <div class="text-[11px] text-slate-400 hidden sm:block">
           Levý klik: odkrýt · Pravý klik: vlaječka · Velké mapy: nástroj ✋, tlačítka +/− nebo minimapa
@@ -328,7 +392,8 @@
   ];
 
   // ===== GAME STATE =====
-  let config = { size: 20, density: 0.16, mode: 'classic' };
+  let config = { size: 20, density: 0.16, mode: 'classic' }; // nastavení běžící hry
+  let menuConfig = { ...config }; // volba v menu, do hry se propíše až tlačítkem Spustit
   let N = 20; // width = height = N (always even)
   let totalCells = 400;
   let totalMines = 64;
@@ -350,8 +415,6 @@
   let quantumMode = false;
   let quantumSuccessCount = 0;
 
-  let startTime = 0;
-  let elapsedSec = 0;
   let timerInterval = null;
 
   // Camera & Interaction
@@ -372,9 +435,6 @@
   let didDrag = false;
   let longPressTimer = null;
   let longPressFired = false;
-
-  // Animation loop for pulse effects (missed cell / quantum mode)
-  let animFrameId = null;
 
   // ===== DOM REFERENCES =====
   const canvas = document.getElementById('gameCanvas');
@@ -515,9 +575,9 @@
     missedLogicalIdx = -1;
     quantumMode = false;
     quantumSuccessCount = 0;
-    elapsedSec = 0;
     clearInterval(timerInterval);
     timerInterval = null;
+    hudTimer.textContent = '00:00';
 
     endBanner.classList.add('hidden');
     btnCloseModal.classList.remove('hidden');
@@ -580,10 +640,10 @@
 
   function startTimer() {
     clearInterval(timerInterval);
-    startTime = Date.now();
+    const startTime = Date.now();
     timerInterval = setInterval(() => {
       if (gameStatus !== 'playing') return;
-      elapsedSec = Math.floor((Date.now() - startTime) / 1000);
+      const elapsedSec = Math.floor((Date.now() - startTime) / 1000);
       const m = String(Math.floor(elapsedSec / 60)).padStart(2, '0');
       const s = String(elapsedSec % 60).padStart(2, '0');
       hudTimer.textContent = `${m}:${s}`;
@@ -718,7 +778,7 @@
     // Gather constraints from revealed numbered cells
     const rawConstraints = [];
     for (let i = 0; i < totalCells; i++) {
-      if (!revealed[i] || adj[i] === 0) continue;
+      if (!revealed[i]) continue; // nuly se nevynechávají: vedle nich může zůstat mylná vlaječka
       getNeighbors(i, nb);
       const vars = [];
       let fixedMines = 0;
@@ -864,6 +924,18 @@
       });
     }
 
+    // Solve each small/medium component exactly
+    for (const comp of components) {
+      if (comp.vars.length > 22) continue; // Guard against exponential blowup on huge frontiers
+      const res = solveComponent(comp, 20000);
+      if (res && res.complete && res.totalSolutions > 0) {
+        for (let i = 0; i < comp.vars.length; i++) {
+          if (res.mineCounts[i] === 0) safeCells.add(comp.vars[i]);
+          else if (res.mineCounts[i] === res.totalSolutions) mineCells.add(comp.vars[i]);
+        }
+      }
+    }
+
     // Remaining global mines count check (if all remaining mines are accounted for)
     let knownFixedTotal = mineCells.size;
     for (let i = 0; i < totalCells; i++) {
@@ -879,21 +951,10 @@
 
     if (knownFixedTotal === totalMines) {
       // Every remaining unrevealed cell is safe!
-      for (const v of frontierVarSet) safeCells.add(v);
-      for (const v of interiorUnrevealed) safeCells.add(v);
-    }
-
-    // Solve each small/medium component exactly
-    for (const comp of components) {
-      if (comp.vars.length > 22) continue; // Guard against exponential blowup on huge frontiers
-      const res = solveComponent(comp, 20000);
-      comp.solutionStats = res;
-      if (res && res.complete && res.totalSolutions > 0) {
-        for (let i = 0; i < comp.vars.length; i++) {
-          if (res.mineCounts[i] === 0) safeCells.add(comp.vars[i]);
-          else if (res.mineCounts[i] === res.totalSolutions) mineCells.add(comp.vars[i]);
-        }
+      for (const v of frontierVarSet) {
+        if (!mineCells.has(v)) safeCells.add(v);
       }
+      for (const v of interiorUnrevealed) safeCells.add(v);
     }
 
     return { safeCells, mineCells, components, interiorUnrevealed, frontierVarSet };
@@ -996,6 +1057,7 @@
         'Šlo to dopočítat! Kvantový žolík selhal.',
         'Zeleně označené políčko šlo bezpečně odvodit čistou logikou.'
       );
+      pulseMissedCell();
       return;
     }
 
@@ -1093,6 +1155,13 @@
     sfx.quantumOk();
     showToast('⚛️ Paradox vyřešen! Superpozice se zhroutila v tvůj prospěch.');
     revealCell(targetIdx);
+  }
+
+  // Pulzuje přehlédnuté políčko; smyčka sama skončí s novou hrou
+  function pulseMissedCell() {
+    if (missedLogicalIdx < 0) return;
+    render();
+    requestAnimationFrame(pulseMissedCell);
   }
 
   // ===== CAMERA & VIEWPORT =====
@@ -1405,7 +1474,7 @@
     hudSizeLabel.textContent = `${N} × ${N}`;
 
     const rem = totalMines - flagCount;
-    hudMines.textContent = String(rem).padStart(3, '0');
+    hudMines.textContent = rem < 0 ? `-${String(-rem).padStart(2, '0')}` : String(rem).padStart(3, '0');
 
     if (config.mode === 'schrodinger') {
       btnQuantum.classList.remove('hidden');
@@ -1452,7 +1521,14 @@
   canvas.addEventListener('contextmenu', e => e.preventDefault());
 
   canvas.addEventListener('pointerdown', e => {
-    if (e.button === 2) {
+    if (!e.isPrimary) {
+      // Druhý prst: zrušit rozdělané ťuknutí, ať se nic neodkryje omylem
+      didDrag = true;
+      clearTimeout(longPressTimer);
+      return;
+    }
+    // Ctrl + klik je na Macu totéž co pravé tlačítko
+    if (e.button === 2 || (e.button === 0 && e.ctrlKey)) {
       const idx = screenToCell(e.clientX, e.clientY);
       if (idx >= 0) toggleFlag(idx);
       return;
@@ -1481,6 +1557,7 @@
   });
 
   canvas.addEventListener('pointermove', e => {
+    if (!e.isPrimary) return;
     const idx = screenToCell(e.clientX, e.clientY);
     if (idx !== hoverIdx) {
       hoverIdx = idx;
@@ -1490,8 +1567,10 @@
     if (!isPointerDown) return;
     const dx = e.clientX - pointerStartX;
     const dy = e.clientY - pointerStartY;
-    const canPan = activeTool === 'pan' || pointerButton === 1;
-    if (canPan && Math.hypot(dx, dy) > 3) {
+    // Prstem se deska posouvá vždy, jinak by tažení odkrylo políčko, kde prst skončil
+    const isTouch = e.pointerType === 'touch';
+    const canPan = isTouch || activeTool === 'pan' || pointerButton === 1;
+    if (canPan && (didDrag || Math.hypot(dx, dy) > (isTouch ? 10 : 3))) {
       didDrag = true;
       clearTimeout(longPressTimer);
       camX = camStartX + dx;
@@ -1501,7 +1580,14 @@
     }
   });
 
+  canvas.addEventListener('pointercancel', e => {
+    if (!e.isPrimary) return;
+    clearTimeout(longPressTimer);
+    isPointerDown = false;
+  });
+
   canvas.addEventListener('pointerup', e => {
+    if (!e.isPrimary) return;
     clearTimeout(longPressTimer);
     if (!isPointerDown) return;
     isPointerDown = false;
@@ -1568,6 +1654,7 @@
   // Keyboard shortcuts
   window.addEventListener('keydown', e => {
     if (!setupModal.classList.contains('hidden')) return;
+    if (e.ctrlKey || e.metaKey) return; // Ctrl/Cmd + a − patří prohlížeči
     if (e.code === 'Space' && config.mode === 'schrodinger' && gameStatus === 'playing') {
       e.preventDefault();
       quantumMode = !quantumMode;
@@ -1607,80 +1694,80 @@
 
   btnRestart.addEventListener('click', () => initGame());
   btnEndRestart.addEventListener('click', () => initGame());
-  btnMenu.addEventListener('click', () => setupModal.classList.remove('hidden'));
-  btnEndMenu.addEventListener('click', () => setupModal.classList.remove('hidden'));
+  function openMenu() {
+    menuConfig = { ...config };
+    syncModalUI();
+    setupModal.classList.remove('hidden');
+  }
+  btnMenu.addEventListener('click', openMenu);
+  btnEndMenu.addEventListener('click', openMenu);
   btnCloseModal.addEventListener('click', () => setupModal.classList.add('hidden'));
 
   // Modal controls
   function syncModalUI() {
-    sizeSlider.value = String(config.size);
-    const cells = config.size * config.size;
-    sizeDisplay.innerHTML = `${config.size} × ${config.size} <span class="text-xs font-normal text-slate-400">(${cells.toLocaleString('cs-CZ')} políček)</span>`;
+    sizeSlider.value = String(menuConfig.size);
+    const cells = menuConfig.size * menuConfig.size;
+    sizeDisplay.innerHTML = `${menuConfig.size} × ${menuConfig.size} <span class="text-xs font-normal text-slate-400">(${cells.toLocaleString('cs-CZ')} políček)</span>`;
 
     document.querySelectorAll('.preset-size').forEach(btn => {
       const s = Number(btn.dataset.size);
-      btn.className = s === config.size
+      btn.className = s === menuConfig.size
         ? 'preset-size px-2.5 py-1 rounded-lg text-xs font-mono-num font-semibold bg-sky-600 text-white cursor-pointer'
         : 'preset-size px-2.5 py-1 rounded-lg text-xs font-mono-num font-semibold bg-slate-800 hover:bg-slate-700 text-slate-300 cursor-pointer';
     });
 
     document.querySelectorAll('.preset-density').forEach(btn => {
       const d = Number(btn.dataset.density);
-      btn.className = Math.abs(d - config.density) < 0.001
+      btn.className = Math.abs(d - menuConfig.density) < 0.001
         ? 'preset-density px-2.5 py-1 rounded-lg text-xs font-semibold bg-sky-600 text-white cursor-pointer'
         : 'preset-density px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-300 cursor-pointer';
     });
 
     document.querySelectorAll('.mode-card').forEach(card => {
-      if (card.dataset.mode === config.mode) card.classList.add('selected');
+      if (card.dataset.mode === menuConfig.mode) card.classList.add('selected');
       else card.classList.remove('selected');
     });
   }
 
   sizeSlider.addEventListener('input', () => {
-    config.size = Number(sizeSlider.value);
+    menuConfig.size = Number(sizeSlider.value);
     syncModalUI();
   });
 
   document.querySelectorAll('.preset-size').forEach(btn => {
     btn.addEventListener('click', () => {
-      config.size = Number(btn.dataset.size);
+      menuConfig.size = Number(btn.dataset.size);
       syncModalUI();
     });
   });
 
   document.querySelectorAll('.preset-density').forEach(btn => {
     btn.addEventListener('click', () => {
-      config.density = Number(btn.dataset.density);
+      menuConfig.density = Number(btn.dataset.density);
       syncModalUI();
     });
   });
 
   document.querySelectorAll('.mode-card').forEach(card => {
     card.addEventListener('click', () => {
-      config.mode = card.dataset.mode;
+      menuConfig.mode = card.dataset.mode;
       syncModalUI();
     });
   });
 
   btnStartGame.addEventListener('click', () => {
+    config = { ...menuConfig };
     setupModal.classList.add('hidden');
     initGame();
   });
 
-  // Subtle animation loop only when pulsing missed logical cell
-  function tick() {
-    if (missedLogicalIdx >= 0) render();
-    animFrameId = requestAnimationFrame(tick);
-  }
+  // Plátno se mění nejen s oknem, ale i když se hlavička zalomí na víc řádků
+  new ResizeObserver(resizeCanvas).observe(container);
 
-  window.addEventListener('resize', resizeCanvas);
   window.addEventListener('load', () => {
     syncModalUI();
     resizeCanvas();
     initGame();
-    if (animFrameId) cancelAnimationFrame(animFrameId);
-    animFrameId = requestAnimationFrame(tick);
   });
 })();
 </script>
