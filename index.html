@@ -1432,19 +1432,17 @@
     mctx.fillStyle = '#1e293b';
     mctx.fillRect(0, 0, mw, mh);
 
-    // Sample grid onto minimap
-    const step = Math.max(1, Math.floor(N / mw));
     const scale = mw / N;
-    for (let r = 0; r < N; r += step) {
+    for (let r = 0; r < N; r++) {
       const rowOff = r * N;
-      for (let c = 0; c < N; c += step) {
+      for (let c = 0; c < N; c++) {
         const idx = rowOff + c;
         if (revealed[idx]) {
           mctx.fillStyle = '#0f172a';
-          mctx.fillRect(c * scale, r * scale, Math.max(1, step * scale), Math.max(1, step * scale));
+          mctx.fillRect(c * scale, r * scale, Math.max(1, scale), Math.max(1, scale));
         } else if (flagged[idx]) {
           mctx.fillStyle = '#f43f5e';
-          mctx.fillRect(c * scale, r * scale, Math.max(1.5, step * scale), Math.max(1.5, step * scale));
+          mctx.fillRect(c * scale, r * scale, Math.max(1.5, scale), Math.max(1.5, scale));
         }
       }
     }
