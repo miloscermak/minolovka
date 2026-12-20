@@ -10,7 +10,8 @@ Stačí otevřít soubor `index.html` v libovolném moderním prohlížeči (Chr
 
 - **Levý klik:** odkrýt políčko (klik na již odkryté číslo s odpovídajícím počtem vlaječek okolo odkryje zbylé sousedy)
 - **Pravý klik (nebo Ctrl + klik na Macu, nástroj 🚩, dlouhý dotyk):** vlaječka
-- **Tažení prstem na mobilu:** posun desky
+- **Na mobilu:** tažení prstem posouvá desku, dva prsty přibližují a oddalují
+- **Rekordy:** nejlepší čas se ukládá v prohlížeči, zvlášť pro každou variantu, velikost a hustotu min. Čas strávený v menu se nepočítá
 - **Mezerník (v režimu Schrödinger):** zapnutí/vypnutí Kvantového žolíka
 - **Velké mapy (např. 100×100, 200×200):** posun přes nástroj ✋, prostřední tlačítko myši nebo kliknutím do minimapy; přiblížení přes tlačítka `+` / `−` (případně `Ctrl`/`Cmd` + kolečko)
 
