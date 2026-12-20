@@ -2,7 +2,7 @@
 
 Webová verze klasického Hledání min z Windows rozšířená o volitelnou velikost pole (**20×20 až 200×200**) a čtyři herní varianty postavené na čisté logice. Celá hra běží v prohlížeči z jediného souboru [`index.html`](index.html).
 
-Hrát se dá na <https://minolovka.netlify.app>. Je to 20. den [AIdventu 2026](https://aidvent.inspiruj.se/).
+Hrát se dá na <https://miny.inspiruj.se>. Je to 20. den [AIdventu 2026](https://aidvent.inspiruj.se/).
 
 ## Jak hru spustit
 
